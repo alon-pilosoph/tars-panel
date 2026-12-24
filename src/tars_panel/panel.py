@@ -24,6 +24,7 @@ PICTURE_MINUTES = 15.0
 
 URL = "TARS_PANEL"
 KEY = "TARS_PANEL_KEY"
+FOLDER = "TARS_PANEL_FOLDER"
 
 
 @dataclass(frozen=True)
@@ -47,10 +48,10 @@ class _Plays(Protocol):
 class _Shared:
     """The player in its own process (server.py)."""
 
-    def __init__(self, url: str, key: str | None):
+    def __init__(self, url: str, key: str | None, folder: Path | None):
         from .server import Remote
 
-        self._remote = Remote(url, key)
+        self._remote = Remote(url, key, folder)
 
     def _status(self, ask: str, payload: bytes = b"", /, **args: Any) -> Status:
         answer, _ = self._remote.ask(ask, payload, **args)
@@ -84,11 +85,19 @@ class Panel:
 
     Any number of programs and threads can use the same panel at once: the last thing asked for is what's shown. That's
     a process of its own doing the showing; `shared=False` keeps it in this one, and then `close` it when you're done.
+    `folder` is where they meet, for programs that can't see each other's temporary folder (docs/design.md).
 
     Whatever's asked for is on the panel once the call returns. PanelError says why it isn't. `minutes=None` means until
     something else, or `off`."""
 
-    def __init__(self, panel: str | Output | None = None, key: str | None = None, *, shared: bool = True):
+    def __init__(
+        self,
+        panel: str | Output | None = None,
+        key: str | None = None,
+        *,
+        shared: bool = True,
+        folder: str | Path | None = None,
+    ):
         panel = panel or os.environ.get(URL)
         if not panel:
             raise ValueError(f"which panel? Give its URL, as in tcp://tars-panel.local, or set {URL}")
@@ -97,7 +106,8 @@ class Panel:
             key = key or os.environ.get(KEY)
             alone = panel.startswith("terminal:") or sys.platform == "win32"  # no Unix sockets there
             if shared and not alone:
-                self._player: _Plays = _Shared(panel, key)
+                folder = folder or os.environ.get(FOLDER)
+                self._player: _Plays = _Shared(panel, key, Path(folder) if folder else None)
                 return
             panel = open_output(panel, key)
         self._player = self._own = Player(panel)

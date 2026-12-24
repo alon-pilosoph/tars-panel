@@ -12,7 +12,7 @@ from . import __version__, pictures, text
 from .errors import PaintError, PanelError, PictureError, TextError
 from .outputs import Terminal
 from .painters import OpenAIImages, RetroDiffusion
-from .panel import KEY, PICTURE_MINUTES, URL, WORDS_MINUTES, Panel, make
+from .panel import FOLDER, KEY, PICTURE_MINUTES, URL, WORDS_MINUTES, Panel, make
 from .player import Player, Status
 from .tank import HABITATS, Tank
 
@@ -203,7 +203,8 @@ def _serve(args: argparse.Namespace) -> int:
     if not url:
         raise ValueError(f"which panel? --panel, or ${URL}")
     ready = lambda: print(f"serving {url}; Ctrl+C darkens it and ends", flush=True)
-    if serve(url, os.environ.get(KEY), ready, linger=float("inf")):
+    folder = os.environ.get(FOLDER)
+    if serve(url, os.environ.get(KEY), ready, float("inf"), Path(folder) if folder else None):
         return 0
     print("another process is serving it already", file=sys.stderr)
     return 1

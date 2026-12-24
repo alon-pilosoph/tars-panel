@@ -34,6 +34,7 @@ PROTOCOL = 1  # a server speaking another is asked to go, and a new one started
 LINGER = 30.0  # seconds with nothing to show and nobody asking until it ends
 START = 30.0  # how long a new one may take to be ready
 _FRAME = 64 * 64 * 3
+_LONGEST = 103  # bytes in a socket's path, on macOS; Linux has a few more
 _ASKS = ("tank", "still", "feed", "off", "status", "frame", "brightness")
 
 
@@ -69,22 +70,25 @@ def _receive(stream: Stream) -> tuple[dict[str, Any], bytes]:
     return message, payload
 
 
-def _folder() -> Path:
+def _folder(inside: Path | None = None) -> Path:
     """Where the sockets are: a folder only this user can look into."""
     # The same one for a service and a login shell, which may not agree on XDG_RUNTIME_DIR or /tmp.
     runtime = Path(f"/run/user/{os.getuid()}")
     base = runtime if os.access(runtime, os.W_OK) else Path(tempfile.gettempdir())
-    folder = base / f"tars-panel-{os.getuid()}"
-    folder.mkdir(mode=0o700, exist_ok=True)
+    folder = inside / "tars-panel" if inside else base / f"tars-panel-{os.getuid()}"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     found = folder.lstat()
     if not stat.S_ISDIR(found.st_mode) or found.st_uid != os.getuid() or found.st_mode & 0o077:
         raise PanelError(f"{folder} isn't a folder of this user's alone: remove it")
     return folder
 
 
-def _address(url: str, key: str | None) -> Path:
+def _address(url: str, key: str | None, folder: Path | None = None) -> Path:
     """One server a panel (and key: a wrong one mustn't get in the way of the right one)."""
-    return _folder() / (hashlib.sha256(f"{url}\n{key or ''}".encode()).hexdigest()[:16] + ".sock")
+    path = _folder(folder) / (hashlib.sha256(f"{url}\n{key or ''}".encode()).hexdigest()[:16] + ".sock")
+    if len(os.fsencode(path)) > _LONGEST:
+        raise ValueError(f"{path.parent} is too long a path for a socket: a shorter folder, please")
+    return path
 
 
 # Asking
@@ -93,10 +97,10 @@ def _address(url: str, key: str | None) -> Path:
 class Remote:
     """A Player in another process, asked the same way. Starts it when it isn't there."""
 
-    def __init__(self, url: str, key: str | None = None):
+    def __init__(self, url: str, key: str | None = None, folder: Path | None = None):
         open_output(url, key)  # says now if it means nothing
-        self._url, self._key = url, key
-        self._path = _address(url, key)
+        self._url, self._key, self._folder = url, key, folder
+        self._path = _address(url, key, folder)
 
     def ask(self, what: str, payload: bytes = b"", /, **args: Any) -> tuple[Any, bytes]:
         """The answer, and the frame with it if there is one. Raises what the player raised."""
@@ -162,7 +166,8 @@ class Remote:
         assert process.stdin and process.stdout
         # The key goes in through a pipe: other users can read a command line.
         with contextlib.suppress(BrokenPipeError):
-            process.stdin.write(json.dumps({"url": self._url, "key": self._key}).encode() + b"\n")
+            wanted = {"url": self._url, "key": self._key, "folder": str(self._folder) if self._folder else None}
+            process.stdin.write(json.dumps(wanted).encode() + b"\n")
             process.stdin.close()
         said = process.stdout.readline().decode(errors="replace").strip()
         process.stdout.close()
@@ -241,9 +246,9 @@ class Server:
         return getattr(self._player, ask)(**args).as_dict(), None
 
 
-def serve(url: str, key: str | None, ready: Any = None, linger: float = LINGER) -> bool:
+def serve(url: str, key: str | None, ready: Any = None, linger: float = LINGER, folder: Path | None = None) -> bool:
     """Owns the panel until it's done. False, at once, when another process has it."""
-    path = _address(url, key)
+    path = _address(url, key, folder)
     with open(path.with_suffix(".lock"), "a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -271,7 +276,8 @@ def main() -> None:
         wanted = json.loads(sys.stdin.readline())
         if hasattr(os, "nice"):
             os.nice(5)  # whatever else this machine does comes first
-        if not serve(wanted["url"], wanted["key"], ready=lambda: say("ready")):
+        folder = Path(wanted["folder"]) if wanted["folder"] else None
+        if not serve(wanted["url"], wanted["key"], lambda: say("ready"), folder=folder):
             say("taken")
     except (PanelError, ValueError, OSError) as e:
         say(str(e))

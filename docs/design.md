@@ -27,6 +27,10 @@ to ask for something starts a server (`python -m tars_panel.server`), and the re
 - Told to end (`SIGTERM`), it darkens the panel first. A crash leaves the panel as it was: the ESP32 firmware goes dark
   within the hour, and the next program to ask starts a new server.
 
+A service that's locked down (`PrivateTmp`, `ProtectHome`) can write to neither, or has a temporary folder nobody else
+sees, and each would start a server of its own: give them all the same `Panel(..., folder=...)`, or `TARS_PANEL_FOLDER`,
+somewhere they can all write.
+
 Under systemd, the server belongs to the service that started it and ends when that's restarted. To have it outlive
 them, run `tars-panel serve` as a service of its own.
 

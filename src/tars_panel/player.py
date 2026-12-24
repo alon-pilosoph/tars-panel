@@ -149,8 +149,13 @@ class Player:
 
     def brightness(self) -> int | None:
         """The panel's own brightness, 0-255; 0 when it was turned off at the panel; None when it can't say."""
+        with self._change:
+            swimming = self._fish is not None
         with self._io:
-            return self._output.brightness()
+            level = self._output.brightness()
+            if not swimming:
+                self._output.rest()
+            return level
 
     @property
     def idle(self) -> bool:

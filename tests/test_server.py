@@ -130,6 +130,28 @@ def test_one_owner(shared, esp32):
     assert server.serve(esp32.url, KEY) is False
 
 
+def test_a_folder_of_their_own(esp32, monkeypatch):
+    """Two services with no temporary folder in common still share one server."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(dir="/tmp") as folder:
+        first = Panel(esp32.url, KEY, folder=folder)
+        first.picture(RED)
+        code = f"from tars_panel import Panel; print(Panel(folder={folder!r}).status().what)"
+        env = os.environ | {"TARS_PANEL": esp32.url, "TARS_PANEL_KEY": KEY, "TMPDIR": "/nowhere"}
+        said = subprocess.run(
+            [sys.executable, "-c", code], env=env, capture_output=True, text=True, timeout=30, check=True
+        )
+        assert said.stdout.strip() == "a picture" and esp32.connections <= 2
+        server.Remote(esp32.url, KEY, server.Path(folder)).stop()
+        until(lambda: not list(server.Path(folder).glob("tars-panel/*.sock")))
+
+
+def test_too_long_a_folder(esp32, tmp_path):
+    with pytest.raises(ValueError, match="too long a path"):
+        Panel(esp32.url, KEY, folder=tmp_path / ("x" * 100))
+
+
 def test_only_this_user(shared):
     shared.status()
     folder = server._folder()

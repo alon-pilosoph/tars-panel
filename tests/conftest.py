@@ -72,6 +72,8 @@ class FakeEsp32:
             self._client.shutdown(socket.SHUT_RDWR)
 
     def close(self) -> None:
+        with contextlib.suppress(OSError):
+            self._listener.shutdown(socket.SHUT_RDWR)  # on Linux, closing it leaves the thread accepting one more
         self._listener.close()
         with contextlib.suppress(OSError):
             self.restart()
