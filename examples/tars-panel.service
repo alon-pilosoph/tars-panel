@@ -1,0 +1,17 @@
+# Keeps the panel's server running by itself, so it doesn't end with whichever program first used it.
+#   cp tars-panel.service ~/.config/systemd/user/, set the URL and key below, then
+#   systemctl --user enable --now tars-panel
+[Unit]
+Description=The LED panel
+After=network-online.target
+
+[Service]
+Environment=TARS_PANEL=tcp://tars-panel.local
+# TARS_PANEL_KEY=... is in this file, which only you should be able to read (chmod 600)
+EnvironmentFile=%h/.config/tars-panel.env
+ExecStart=%h/.local/bin/tars-panel serve
+Restart=on-failure
+Nice=5
+
+[Install]
+WantedBy=default.target
