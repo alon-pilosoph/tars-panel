@@ -172,7 +172,7 @@ def _fonts(args: argparse.Namespace) -> None:
     known = text.fonts()
     wide = max(map(len, known))
     for name, what in known.items():
-        print(f"{name:{wide}}  {what} (from {text.font_source(name)})")
+        print(f"{name:{wide}}  {what}")
 
 
 def _gif(args: argparse.Namespace) -> None:

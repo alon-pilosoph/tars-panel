@@ -43,7 +43,7 @@ export TARS_PANEL_KEY=...   # only the ESP32 firmware has one
 tars-panel tank                 # a surprise
 tars-panel tank koi pond
 tars-panel feed
-tars-panel words "Dinner!" --font bold --colour orange
+tars-panel words "Dinner!" --font jersey --colour orange
 tars-panel picture cat.jpg --minutes 30
 tars-panel status
 tars-panel off
@@ -63,7 +63,7 @@ status = panel.tank("koi pond")  # or tank() for a surprise
 print(status.cast, status.seed)  # tank(..., seed=...) brings the same one back
 panel.feed()
 
-panel.words("Dinner!", font="bold", colours=["orange"], minutes=1)  # then the fish are back
+panel.words("Dinner!", font="Jersey", colours=["orange"], minutes=1)  # then the fish are back
 panel.picture("cat.jpg", minutes=15)  # a file, bytes, a Pillow image or a 64x64x3 array
 
 with panel.live() as canvas:  # your own animation, or someone drawing
@@ -89,7 +89,7 @@ from tars_panel import Tank, text
 tank = Tank("reef", seed=7)
 tank.step(1 / 20)
 frame = tank.frame()  # 64x64x3 uint8
-hello = text.words("Hello", font="gothic", colours=["gold"])
+hello = text.words("Hello", font="Jacquard 12", colours=["gold"])
 ```
 
 And to drive something this doesn't know, [write an output](docs/design.md#another-kind-of-panel): it's one class.
@@ -121,7 +121,8 @@ something huge passes in the deep. It's rules and chance, no model, about 7 ms a
 
 ![The 29 fonts](docs/images/fonts.png)
 
-Each is an open-licensed pixel font under a name for its look; [NOTICE.md](NOTICE.md) says which and by whom.
+All open-licensed pixel fonts; [NOTICE.md](NOTICE.md) says who made each. A family with several sizes (Jersey, Galmuri,
+Spleen...) is one font here: the biggest that fits is used.
 
 ## Contributing
 

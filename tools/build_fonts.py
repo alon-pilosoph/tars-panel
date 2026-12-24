@@ -4,9 +4,8 @@ in fonts.LICENSES.md.
 
     uv run python tools/build_fonts.py [download folder]
 
-Fonts are fetched into the folder (by default ~/.cache/tars-panel-fonts) from where their authors publish them. Each
-family is named for its look, as some licences keep the font's own name for the unmodified font. A family's sizes are
-its variants: text.py takes the biggest that fits."""
+Fonts are fetched into the folder (by default ~/.cache/tars-panel-fonts) from where their authors publish them. A
+family's sizes are its variants: text.py takes the biggest that fits."""
 
 import io
 import json
@@ -16,11 +15,11 @@ import zipfile
 from pathlib import Path
 
 import httpx
-import numpy as np
-from PIL import BdfFontFile, Image, ImageDraw, ImageFont
+from PIL import BdfFontFile, ImageFont
+
+from tars_panel.text import glyphs
 
 OUT = Path(__file__).parents[1] / "src" / "tars_panel" / "data" / "fonts.json"
-CHARS = "".join(chr(c) for c in range(32, 127)) + "‘’“”–—…°"
 GF = "https://raw.githubusercontent.com/google/fonts/main/ofl/"
 GH = "https://github.com/"
 PLAIN_HTTP = {"unscii16.ttf"}  # its author's site has no HTTPS
@@ -93,56 +92,44 @@ SOURCES = {
     "unscii16.ttf": "http://viznut.fi/unscii/unscii-16.ttf",
 }
 
-# family: (its letters' shape and about how many fit a line of 64 at its smallest, what it's made from,
+# family: (its letters' shape, and about how many fit a line of 64 at its smallest,
 # [(file, size (None: a bitmap font), scale), ...] smallest first)
 FAMILIES = {
-    "arcade": (
-        "wide, heavy 8-bit video game letters; about 8 a line",
-        "Press Start 2P",
-        [("pressstart2p.ttf", 8, 1), ("pressstart2p.ttf", 8, 2)],
-    ),
-    "caps": (
+    "Silkscreen": (
         "thin, widely spaced capitals, no lowercase; about 11 a line",
-        "Silkscreen",
         [("silkscreen.ttf", 8, 1), ("silkscreen.ttf", 8, 2)],
     ),
-    "round": ("small, plain, rounded letters; about 16 a line", "Tiny5", [("tiny5.ttf", 8, 1), ("tiny5.ttf", 8, 2)]),
-    "compact": ("small, angular letters; about 16 a line", "Micro 5", [("micro5.ttf", 11, 1), ("micro5.ttf", 11, 2)]),
-    "bold": (
+    "Tiny5": ("small, plain, rounded letters; about 16 a line", [("tiny5.ttf", 8, 1), ("tiny5.ttf", 8, 2)]),
+    "Micro 5": ("small, angular letters; about 16 a line", [("micro5.ttf", 11, 1), ("micro5.ttf", 11, 2)]),
+    "Jersey": (
         "thick letters, the heaviest here; about 8 a line",
-        "Jersey 10, 15 and 20",
         [("jersey10.ttf", 20, 1), ("jersey15.ttf", 27, 1), ("jersey20.ttf", 34, 1)],
     ),
-    "gothic": ("large, heavy, ornate gothic letters; about 7 a line", "Jacquard 12", [("jacquard12.ttf", 21, 1)]),
-    "stitched": (
+    "Jacquard 12": ("large, heavy, ornate gothic letters; about 7 a line", [("jacquard12.ttf", 21, 1)]),
+    "Jacquarda Bastarda 9": (
         "thin, curly old-style letters, like cross-stitch; about 9 a line",
-        "Jacquarda Bastarda 9",
         [("bastarda.ttf", 13, 1)],
     ),
-    "game": (
-        "thin, evenly spaced letters, as in Minecraft; about 10 a line",
-        "Monocraft",
+    "Monocraft": (
+        "thin, evenly spaced letters, the Minecraft look; about 10 a line",
         [("monocraft.ttf", 9, 1), ("monocraft.ttf", 9, 2)],
     ),
-    "clean": (
+    "Ark Pixel": (
         "thin, simple sans-serif letters; about 12 a line",
-        "Ark Pixel",
         [("ark10.ttf", 10, 1), ("ark12.ttf", 12, 1), ("ark12.ttf", 12, 2)],
     ),
-    "terminal": ("tall, narrow old computer terminal letters", "VT323", [("vt323.ttf", 16, 1)]),
-    "friendly": ("light, modern letters with stepped corners", "Pixelify Sans", [("pixelify.ttf", 13, 1)]),
-    "caps bold": (
+    "VT323": ("tall, narrow old computer terminal letters", [("vt323.ttf", 16, 1)]),
+    "Pixelify Sans": ("light, modern letters with stepped corners", [("pixelify.ttf", 13, 1)]),
+    "Silkscreen Bold": (
         "thick, square capitals, no lowercase",
-        "Silkscreen Bold",
         [("silkscreen-bold.ttf", 8, 1), ("silkscreen-bold.ttf", 8, 2)],
     ),
-    "tall": ("tall, narrow letters", "Handjet", [("handjet.ttf", 17, 1)]),
-    "cozy": ("soft, slightly rounded, evenly spaced letters", "Cozette", [("cozette.bdf", None, 1)]),
-    "techy": ("wide, evenly spaced letters with sharp corners", "Departure Mono", [("departure.otf", 11, 1)]),
-    "airy": ("thin, small, widely spaced letters", "Creep", [("creep.bdf", None, 1)]),
-    "console": (
+    "Handjet": ("tall, narrow letters", [("handjet.ttf", 17, 1)]),
+    "Cozette": ("soft, slightly rounded, evenly spaced letters", [("cozette.bdf", None, 1)]),
+    "Departure Mono": ("wide, evenly spaced letters with sharp corners", [("departure.otf", 11, 1)]),
+    "Creep": ("thin, small, widely spaced letters", [("creep.bdf", None, 1)]),
+    "Spleen": (
         "plain, evenly spaced letters in four sizes",
-        "Spleen",
         [
             ("spleen-5x8.bdf", None, 1),
             ("spleen-6x12.bdf", None, 1),
@@ -150,39 +137,34 @@ FAMILIES = {
             ("spleen-12x24.bdf", None, 1),
         ],
     ),
-    "code": ("a programmer's font: evenly spaced, tidy", "Pixel Code", [("pixelcode.ttf", 9, 1)]),
-    "handheld": (
+    "Pixel Code": ("a programmer's font: evenly spaced, tidy", [("pixelcode.ttf", 9, 1)]),
+    "Galmuri": (
         "handheld game console letters in four sizes",
-        "Galmuri",
         [("galmuri7.ttf", 8, 1), ("galmuri9.ttf", 10, 1), ("galmuri11.ttf", 12, 1), ("galmuri14.ttf", 15, 1)],
     ),
-    "handheld bold": ("handheld game console letters, thick", "Galmuri 11 Bold", [("galmuri11-bold.ttf", 12, 1)]),
-    "handheld narrow": (
-        "handheld game console letters, narrow",
-        "Galmuri 11 Condensed",
-        [("galmuri11-condensed.ttf", 12, 1)],
-    ),
-    "typewriter": (
+    "Galmuri Bold": ("handheld game console letters, thick", [("galmuri11-bold.ttf", 12, 1)]),
+    "Galmuri Condensed": ("handheld game console letters, narrow", [("galmuri11-condensed.ttf", 12, 1)]),
+    "Gohufont": (
         "evenly spaced letters with a typewriter's proportions",
-        "Gohufont",
         [("gohufont-11.bdf", None, 1), ("gohufont-14b.bdf", None, 1)],
     ),
-    "sharp": (
+    "Cherry": (
         "evenly spaced letters with pointed corners",
-        "Cherry",
         [("cherry-11-r.bdf", None, 1), ("cherry-13-b.bdf", None, 1)],
     ),
-    "cabinet": ("wide arcade cabinet letters", "Retro Pixel Arcade", [("retro-arcade.ttf", 8, 1)]),
-    "cute": ("small, bubbly letters", "Retro Pixel Cute", [("retro-cute.ttf", 11, 1)]),
-    "thick": ("big, thick letters", "Retro Pixel Thick", [("retro-thick.ttf", 16, 1)]),
-    "tiny caps": (
+    "Retro Pixel Arcade": ("wide arcade cabinet letters", [("retro-arcade.ttf", 8, 1)]),
+    "Retro Pixel Cute": ("small, bubbly letters", [("retro-cute.ttf", 11, 1)]),
+    "Retro Pixel Thick": ("big, thick letters", [("retro-thick.ttf", 16, 1)]),
+    "Retro Pixel Petty": (
         "the smallest: capitals 5 pixels tall",
-        "Retro Pixel Petty 5x5",
         [("retro-petty.ttf", 5, 1), ("retro-petty.ttf", 5, 2)],
     ),
-    "dainty": ("small, light letters 7 pixels tall", "Boutique Bitmap 7x7", [("boutique7.ttf", 8, 1)]),
-    "vintage": ("tall home computer letters", "Unscii 16", [("unscii16.ttf", 16, 1)]),
+    "Boutique Bitmap 7x7": ("small, light letters 7 pixels tall", [("boutique7.ttf", 8, 1)]),
+    "Unscii": ("tall home computer letters", [("unscii16.ttf", 16, 1)]),
 }
+# One keeps its name for the unmodified font, so it ships as it is, and text.py draws from it.
+WHOLE = {"Press Start 2P": ("wide, heavy 8-bit video game letters; about 8 a line", "pressstart2p.ttf", 8, [1, 2])}
+ORDER = ["Press Start 2P", *FAMILIES]
 
 
 def fetch(name: str, folder: Path) -> Path:
@@ -215,43 +197,19 @@ def load(path: Path, size):
     return ImageFont.truetype(str(path), size)
 
 
-def glyphs(font) -> dict:
-    """Each character as [advance, x of its first column, rows as bit-ints], all on one baseline box."""
-    pad = 40
-    inked = {}
-    for ch in CHARS:
-        im = Image.new("1", (pad * 3, pad * 3))
-        d = ImageDraw.Draw(im)
-        d.fontmode = "1"
-        try:
-            d.text((pad, pad), ch, font=font, fill=1)
-            inked[ch] = (np.asarray(im), round(font.getlength(ch)))
-        except UnicodeEncodeError:  # a bitmap font is Latin-1 only: curly quotes and dashes fall back (display_text)
-            continue
-    rows = [np.nonzero(a.any(1))[0] for a, _ in inked.values() if a.any()]
-    top, bottom = min(r[0] for r in rows), max(r[-1] for r in rows)
-    out = {}
-    for ch, (a, advance) in inked.items():
-        if ch != " " and not a.any():
-            continue  # not in this font
-        cols = np.nonzero(a.any(0))[0]
-        x0 = int(cols[0]) - pad if len(cols) else 0
-        x1 = int(cols[-1]) - pad + 1 if len(cols) else 0
-        cell = a[top : bottom + 1, pad + x0 : pad + x1]
-        bits = [int("".join("1" if v else "0" for v in row) or "0", 2) for row in cell]
-        out[ch] = [advance, x0, max(0, x1 - x0), bits]
-    return {"height": int(bottom - top + 1), "baseline": int(pad - top), "glyphs": out}
-
-
 def main(folder: Path) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     families = {}
-    for family, (what, source, variants) in FAMILIES.items():
+    for family, (what, variants) in FAMILIES.items():
         made = []
         for file, size, scale in variants:
             made.append({"scale": scale, **glyphs(load(fetch(file, folder), size))})
-        families[family] = {"what": what, "from": source, "variants": made}
+        families[family] = {"what": what, "variants": made}
         print(f"{family}: {len(made)} size(s)")
+    for family, (what, file, size, scales) in WHOLE.items():
+        (OUT.parent / file).write_bytes(fetch(file, folder).read_bytes())
+        families[family] = {"what": what, "file": file, "size": size, "scales": scales}
+    families = {name: families[name] for name in ORDER}
     OUT.write_text(json.dumps({"families": families}, separators=(",", ":")))
     print(f"-> {OUT} ({OUT.stat().st_size // 1024} KB)")
 

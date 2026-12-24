@@ -4,7 +4,7 @@ from tars_panel import Panel
 
 panel = Panel("tcp://tars-panel.local", key="...")
 panel.tank("koi pond")
-panel.words("Dinner!", font="bold", colours=["orange"])
+panel.words("Dinner!", font="Jersey", colours=["orange"])
 """
 
 from .errors import PaintError, PanelError, PictureError, TextError

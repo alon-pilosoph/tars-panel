@@ -2,27 +2,27 @@
 
 `fonts.json` holds bitmaps of the letters, digits and punctuation of the fonts below, made by `tools/build_fonts.py`.
 It's a modified version of each: the parts that come from a font are under that font's license, with its notice kept
-here, not under this package's MIT license. None is used under its own name (this package's name for each comes first).
-Sources and authors: NOTICE.md.
+here, not under this package's MIT license. `pressstart2p.ttf` is Press Start 2P, unmodified. Sources and authors:
+NOTICE.md.
 
 ## Under the SIL Open Font License 1.1
 
-- arcade: Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
-- terminal: Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com).
-- friendly: Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans).
-- caps, caps bold: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen).
-- bold: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey).
-- round: Copyright 2022-2024 The Tiny5 Project Authors (https://github.com/Gissio/font_tiny5).
-- tall: Copyright 2018 The Handjet Project Authors (https://github.com/rosettatype/Handjet/).
-- gothic: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard).
-- stitched: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquarda-bastarda).
-- compact: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-micro).
-- game: Copyright (c) 2022, Idrees Hassan (https://github.com/IdreesInc/Monocraft).
-- clean: Copyright (c) 2021, TakWolf (https://takwolf.com).
-- code: Copyright (c) 2022, Qwerasd.
-- handheld, handheld bold, handheld narrow: Copyright 2019-2025 Lee Minseo (quiple@quiple.dev).
-- cabinet, cute, thick, tiny caps: Copyright (c) 2023, TakWolf (https://takwolf.com).
-- dainty: Copyright (C) 2002-2019 Num Kadoma.
+- Press Start 2P: Copyright 2012 The Press Start 2P Project Authors (cody@zone38.net), with Reserved Font Name "Press Start 2P".
+- VT323: Copyright 2011, The VT323 Project Authors (peter.hull@oikoi.com).
+- Pixelify Sans: Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans).
+- Silkscreen, Silkscreen Bold: Copyright 2001 The Silkscreen Project Authors (https://github.com/googlefonts/silkscreen).
+- Jersey: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jersey).
+- Tiny5: Copyright 2022-2024 The Tiny5 Project Authors (https://github.com/Gissio/font_tiny5).
+- Handjet: Copyright 2018 The Handjet Project Authors (https://github.com/rosettatype/Handjet/).
+- Jacquard 12: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquard).
+- Jacquarda Bastarda 9: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-jacquarda-bastarda).
+- Micro 5: Copyright 2023 The Soft Type Project Authors (https://github.com/scfried/soft-type-micro).
+- Monocraft: Copyright (c) 2022, Idrees Hassan (https://github.com/IdreesInc/Monocraft).
+- Ark Pixel: Copyright (c) 2021, TakWolf (https://takwolf.com).
+- Pixel Code: Copyright (c) 2022, Qwerasd.
+- Galmuri, Galmuri Bold, Galmuri Condensed: Copyright 2019-2025 Lee Minseo (quiple@quiple.dev).
+- Retro Pixel Arcade, Retro Pixel Cute, Retro Pixel Thick, Retro Pixel Petty: Copyright (c) 2023, TakWolf (https://takwolf.com).
+- Boutique Bitmap 7x7: Copyright (C) 2020-2022 Cen-cyun Liu and Luke Liu, fancy type foundry (https://fontspeech.blogspot.com); Copyright (C) 2002-2019 Num Kadoma.
 
 -----------------------------------------------------------
 SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
@@ -113,7 +113,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ## Under the MIT License
 
-- cozy (Cozette):
+- Cozette:
 
 ```
 MIT License
@@ -139,7 +139,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-- techy (Departure Mono):
+- Departure Mono:
 
 ```
 MIT License
@@ -165,7 +165,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-- airy (Creep):
+- Creep:
 
 ```
 The MIT License (MIT)
@@ -192,7 +192,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## Under the BSD 2-Clause License
 
-- console (Spleen):
+- Spleen:
 
 ```
 Copyright (c) 2018-2026, Frederic Cambus
@@ -223,7 +223,7 @@ POSSIBILITY OF SUCH DAMAGE.
 
 ## Under the Zero-Clause BSD License
 
-- sharp (Cherry):
+- Cherry:
 
 ```
 Copyright (C) 2023 by camille <camille@lzr.pw>
@@ -242,7 +242,7 @@ PERFORMANCE OF THIS SOFTWARE.
 
 ## Under the WTFPL
 
-- typewriter (Gohufont, by Hugo Chargois):
+- Gohufont (by Hugo Chargois):
 
 ```
 DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
@@ -262,4 +262,4 @@ DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE
 
 ## In the public domain
 
-- vintage (Unscii 16, by Viznut).
+- Unscii (16 pixels tall, by Viznut).

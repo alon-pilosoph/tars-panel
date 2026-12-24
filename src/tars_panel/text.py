@@ -9,14 +9,15 @@ from importlib.resources import files
 from typing import Any
 
 import numpy as np
-from PIL import ImageColor
+from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 from .errors import TextError
 from .tank.palette import RGB, Frame, N
 
 MARGIN = 1  # pixels kept clear round the edge
-DEFAULT_FONT = "clean"
+DEFAULT_FONT = "Ark Pixel"
 DEFAULT_COLOURS = ("#ffb84d",)
+_LETTERS = "".join(map(chr, range(32, 127))) + "‘’“”–—…°"
 _STAND_IN = {"‘": "'", "’": "'", "“": '"', "”": '"', "–": "-", "—": "-", "…": "...", "°": "o"}
 # Colours people name that CSS doesn't.
 _MORE_COLOURS = {
@@ -43,16 +44,59 @@ def fonts() -> dict[str, str]:
     return {name: family["what"] for name, family in _families().items()}
 
 
-def font_source(font: str) -> str:
-    """The typeface a font is made from."""
-    return _family(font)["from"]
+def font_named(name: str) -> str:
+    """The font a name means: "jersey 10" is Jersey, "pressstart2p" is Press Start 2P. Raises TextError for none."""
+
+    def plain(text: str) -> str:
+        return "".join(c for c in text.lower() if c.isalnum())
+
+    said, known = plain(name), {plain(font): font for font in _families()}
+    if said in known:
+        return known[said]
+    close = [k for k in known if len(said) > 3 and (k.startswith(said) or said.startswith(k))]
+    if not close:
+        raise TextError(f"no font called {name!r}; the fonts are: {', '.join(_families())}")
+    # "Galmuri 9" is Galmuri; "retro pixel thick bold", Retro Pixel Thick, not its shorter relatives.
+    return known[max(close, key=lambda k: (said.startswith(k), len(k) if said.startswith(k) else -len(k)))]
 
 
-def _family(font: str) -> dict[str, Any]:
-    try:
-        return _families()[font]
-    except KeyError:
-        raise TextError(f"no font called {font!r}; the fonts are: {', '.join(_families())}") from None
+@cache
+def _variants(font: str) -> list[Variant]:
+    """A font's sizes, smallest first."""
+    family = _families()[font]
+    if "variants" in family:
+        return family["variants"]
+    with (files("tars_panel") / "data" / family["file"]).open("rb") as f:
+        made = glyphs(ImageFont.truetype(f, family["size"]))
+    return [{"scale": scale, **made} for scale in family["scales"]]
+
+
+def glyphs(font: "ImageFont.FreeTypeFont | ImageFont.ImageFont") -> dict[str, Any]:
+    """A pixel font's letters as bitmaps, all on one baseline: each [advance, x of its first column, width, rows as
+    bit-ints]."""
+    pad = 40
+    inked = {}
+    for ch in _LETTERS:
+        image = Image.new("1", (pad * 3, pad * 3))
+        draw = ImageDraw.Draw(image)
+        draw.fontmode = "1"
+        try:
+            draw.text((pad, pad), ch, font=font, fill=1)
+        except UnicodeEncodeError:  # a bitmap font is Latin-1 only
+            continue
+        inked[ch] = (np.asarray(image), round(font.getlength(ch)))
+    rows = [np.nonzero(a.any(1))[0] for a, _ in inked.values() if a.any()]
+    top, bottom = min(r[0] for r in rows), max(r[-1] for r in rows)
+    out = {}
+    for ch, (a, advance) in inked.items():
+        if ch != " " and not a.any():
+            continue  # not in this font
+        cols = np.nonzero(a.any(0))[0]
+        x0, x1 = (int(cols[0]) - pad, int(cols[-1]) - pad + 1) if len(cols) else (0, 0)
+        cell = a[top : bottom + 1, pad + x0 : pad + x1]
+        bits = [int("".join("1" if v else "0" for v in row) or "0", 2) for row in cell]
+        out[ch] = [advance, x0, max(0, x1 - x0), bits]
+    return {"height": int(bottom - top + 1), "baseline": int(pad - top), "glyphs": out}
 
 
 def _spell(variant: Variant, text: str) -> str:
@@ -122,14 +166,15 @@ def fits(text: str, font: str) -> bool:
 def _layout(text: str, font: str) -> tuple[Variant, list[str]]:
     """The font's biggest size the text fits in, and its lines."""
     inner = N - 2 * MARGIN
-    for variant in reversed(_family(font)["variants"]):
+    font = font_named(font)
+    for variant in reversed(_variants(font)):
         lines = _wrap(variant, _spell(variant, text), inner)
         if lines is None:
             continue
         scale = variant["scale"]
         if len(lines) * variant["height"] * scale + (len(lines) - 1) * scale <= inner:
             return variant, lines
-    raise TextError(f"too much to fit in {font}: fewer words, or a smaller font (compact, round, clean)")
+    raise TextError(f"too much to fit in {font}: fewer words, or a smaller font (Micro 5, Tiny5, Ark Pixel)")
 
 
 def words(text: str, font: str = DEFAULT_FONT, colours: Sequence[str] = DEFAULT_COLOURS) -> Frame:

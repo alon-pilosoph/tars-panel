@@ -22,7 +22,7 @@ def test_by_hand(panel, capsys, tmp_path):
 
     assert said("tank", "koi", "pond", "--seed", "7").startswith("koi pond: koi, koi, koi, koi")
     assert "seed 7" in said("feed")
-    out = said("words", "Dinner", "time", "--font", "bold", "--color", "orange", "--minutes", "2")
+    out = said("words", "Dinner", "time", "--font", "jersey", "--color", "orange", "--minutes", "2")
     assert out.startswith("Dinner time (the fish tank is on under it: koi pond)\nuntil ")
     file = tmp_path / "red.png"
     Image.new("RGB", (64, 64), "red").save(file)

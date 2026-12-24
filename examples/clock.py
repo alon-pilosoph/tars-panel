@@ -9,7 +9,7 @@ try:
     with panel.live(minutes=None, name="a clock") as canvas:
         while True:
             now = time.localtime()
-            frame = text.words(f"{now.tm_hour:02}:{now.tm_min:02}", font="clean", colours=["#7ad7ff"])
+            frame = text.words(f"{now.tm_hour:02}:{now.tm_min:02}", colours=["#7ad7ff"])
             frame[60:62, 2 : 2 + now.tm_sec] = (40, 90, 160)  # the seconds, along the bottom
             canvas.show(frame)
             time.sleep(1 - time.time() % 1)
