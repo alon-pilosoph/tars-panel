@@ -125,8 +125,15 @@ def serve_quietly(url, ready):
         signal.signal = real
 
 
+def test_nothing_is_started_to_say_theres_nothing(shared, esp32):
+    assert shared.status().showing is None and not shared.frame().any()
+    with pytest.raises(PanelError, match="no fish to feed"):
+        shared.feed()
+    assert not server.Remote(esp32.url, KEY).running() and esp32.connections == 0
+
+
 def test_one_owner(shared, esp32):
-    shared.status()
+    shared.off()
     assert server.serve(esp32.url, KEY) is False
 
 
@@ -153,12 +160,12 @@ def test_too_long_a_folder(esp32, tmp_path):
 
 
 def test_only_this_user(shared):
-    shared.status()
+    shared.off()
     folder = server._folder()
     assert folder.stat().st_mode & 0o077 == 0
 
 
 def test_the_key_isnt_on_the_command_line(shared):
-    shared.status()
+    shared.off()
     listed = subprocess.run(["ps", "-axo", "command"], capture_output=True, text=True, check=False).stdout
     assert "tars_panel.server" in listed and KEY not in listed

@@ -11,9 +11,10 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol, Self
 import numpy as np
 
 from . import pictures, text
+from .errors import PanelError
 from .outputs import Output, open_output
 from .painters import Painter, Painting, Redrawer
-from .player import Player, Status
+from .player import NO_FISH, Player, Status
 from .tank.palette import Frame
 
 if TYPE_CHECKING:
@@ -64,15 +65,20 @@ class _Shared:
         return self._status("still", np.ascontiguousarray(frame, np.uint8).tobytes(), seconds=seconds, what=what)
 
     def feed(self) -> Status:
+        if not self._remote.running():
+            raise PanelError(NO_FISH)
         return self._status("feed")
 
     def off(self, still_only: bool) -> Status:
         return self._status("off", still_only=still_only)
 
     def status(self) -> Status:
-        return self._status("status")
+        # With no server there's nothing showing: none's started to say so.
+        return self._status("status") if self._remote.running() else Status(None)
 
     def frame(self) -> Frame:
+        if not self._remote.running():
+            return np.zeros((64, 64, 3), np.uint8)
         _, data = self._remote.ask("frame")
         return np.frombuffer(data, np.uint8).reshape(64, 64, 3).copy()
 

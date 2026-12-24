@@ -20,6 +20,8 @@ from .tank.palette import Frame
 
 log = logging.getLogger(__name__)
 
+NO_FISH = "the fish tank isn't on, so there are no fish to feed"
+
 RETRY = 5.0  # seconds until a panel that stopped answering is tried again
 ANSWER = 20.0  # how long whoever asked waits to hear that it's up
 WATCH = 1.0  # how often, while the fish swim, to look whether the panel was turned off with its buttons
@@ -113,7 +115,7 @@ class Player:
     def feed(self) -> Status:
         with self._change:
             if not self._fish:
-                raise PanelError("the fish tank isn't on, so there are no fish to feed")
+                raise PanelError(NO_FISH)
             self._fish.tank.feed()
         return self.status()
 
